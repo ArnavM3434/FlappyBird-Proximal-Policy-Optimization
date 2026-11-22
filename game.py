@@ -1,6 +1,7 @@
 import random
 import time
 import pygame
+import logging
 
 class PipePair:
     def __init__(self, interval):
@@ -78,6 +79,20 @@ class Grid:
         if bird_row < 0 or bird_row >= self.height:
             return True 
         return False
+
+    def get_state(self):
+        state = [0] * 23
+        state[0] = self.bird.row
+        for pipe_pair in self.pipe_pairs:
+            col = pipe_pair.col
+            if col >= 5:
+                state_index = (col - 5) * 2 + 1
+                state[state_index] = pipe_pair.top_pipe_bottom
+                state[state_index + 1] = pipe_pair.get_bottom_top()
+
+        return state
+
+
     
 
 class Game:
@@ -98,6 +113,7 @@ class Game:
         self.last_pause_time = time.monotonic()
         self.pause_interval = 5
         self.pause_duration = 5
+        logging.basicConfig(filename='state.log', level=logging.INFO)
 
     def run(self):
         up_key_pressed = False
@@ -145,6 +161,7 @@ class Game:
     def pause(self):
         pause_entry_time = time.monotonic()
         if (pause_entry_time - self.last_pause_time >= self.pause_interval):
+            logging.info(self.grid.get_state())
             while True:
                 if time.monotonic() - pause_entry_time >= self.pause_duration:
                     break
