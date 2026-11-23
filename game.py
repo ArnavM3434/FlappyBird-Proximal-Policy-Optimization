@@ -3,6 +3,7 @@ import time
 import pygame
 import logging
 import model
+import sys
 
 class PipePair:
     def __init__(self, interval):
@@ -82,7 +83,7 @@ class Grid:
         return False
 
     def get_state(self):
-        state = [0] * 23
+        state = [0] + [-1, 16] * 11
         state[0] = self.bird.row
         for pipe_pair in self.pipe_pairs:
             col = pipe_pair.col
@@ -91,13 +92,11 @@ class Grid:
                 state[state_index] = pipe_pair.top_pipe_bottom
                 state[state_index + 1] = pipe_pair.get_bottom_top()
 
-        return state
+        return [float(x) for x in state]
 
-
-    
 
 class Game:
-    def __init__(self):
+    def __init__(self,agent_playing = True):
         self.grid = Grid()
         self.width_in_pixels = 512
         self.height_in_pixels = 512
@@ -112,12 +111,14 @@ class Game:
         self.reward = 0
         self.font = pygame.font.SysFont(None, 48)
         self.last_pause_time = time.monotonic()
-        self.pause_interval = 5
-        self.pause_duration = 5
+        self.pause_interval = 0.5
         logging.basicConfig(filename='state.log', level=logging.INFO)
+        self.agent_playing = agent_playing
+        
 
     def run(self):
         up_key_pressed = False
+        agent_pressed_up = False
         while True:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -125,15 +126,17 @@ class Game:
                     return  
 
             
+            ###PAUSE for agent
+            if self.agent_playing:
+                agent_pressed_up = self.pause() or agent_pressed_up
+                if self.grid.bird.update(agent_pressed_up):
+                    agent_pressed_up = False
 
-            ###PAUSE
-            self.pause()
-            ###PAUSE
-            
-            keys = pygame.key.get_pressed()
-            up_key_pressed = keys[pygame.K_UP] or up_key_pressed
-            if self.grid.bird.update(up_key_pressed):
-                up_key_pressed = False
+            else:
+                keys = pygame.key.get_pressed()
+                up_key_pressed = keys[pygame.K_UP] or up_key_pressed
+                if self.grid.bird.update(up_key_pressed):
+                    up_key_pressed = False
            
             self.grid.add_pipe()
             self.reward += self.grid.scroll()
@@ -163,17 +166,20 @@ class Game:
         pause_entry_time = time.monotonic()
         if (pause_entry_time - self.last_pause_time >= self.pause_interval):
             logging.info(self.grid.get_state())
-            while True:
-                if time.monotonic() - pause_entry_time >= self.pause_duration:
-                    break
+            action = model.get_action(self.grid.get_state())
+            logging.info(f"ACTION: {action}")
             self.last_pause_time = time.monotonic()
+            return action
+        return False
             
-                
-
-
-
+               
 def main():
-    game = Game()
+    args = sys.argv[1:]
+    agent_playing = True
+    if len(args) > 0 and args[0] == 'human':
+        agent_playing = False
+        
+    game = Game(agent_playing)
     game.run()
 
 
