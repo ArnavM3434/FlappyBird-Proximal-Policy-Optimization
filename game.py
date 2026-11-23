@@ -142,6 +142,7 @@ class Game:
             self.reward += self.grid.scroll()
             self.grid.remove_pipe()
             if self.grid.collision():
+                logging.info(self.grid.get_state())
                 pygame.quit()
             self.render()
 
@@ -168,7 +169,7 @@ class Game:
             logging.info(self.grid.get_state())
             action = model.get_action(self.grid.get_state())
             logging.info(f"ACTION: {action}")
-            self.last_pause_time = time.monotonic()
+            self.last_pause_time = pause_entry_time
             return action
         return False
             
