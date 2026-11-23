@@ -2,6 +2,7 @@ import random
 import time
 import pygame
 import logging
+import model
 
 class PipePair:
     def __init__(self, interval):
