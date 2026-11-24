@@ -28,3 +28,5 @@ def get_action(state): #index 0 is UP probability, index 1 is FALL probability
         return True
     return False
 
+
+    

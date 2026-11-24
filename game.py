@@ -109,11 +109,14 @@ class Game:
         pygame.init()
         self.screen = pygame.display.set_mode((self.width_in_pixels, self.height_in_pixels))
         self.reward = 0
+        self.previous_reward = 0
         self.font = pygame.font.SysFont(None, 48)
         self.last_pause_time = time.monotonic()
         self.pause_interval = 0.5
         logging.basicConfig(filename='state.log', level=logging.INFO)
         self.agent_playing = agent_playing
+        self.new_reward = 0
+        self.trajectory = []
         
 
     def run(self):
@@ -142,9 +145,15 @@ class Game:
             self.reward += self.grid.scroll()
             self.grid.remove_pipe()
             if self.grid.collision():
-                logging.info(self.grid.get_state())
+                #logging.info(self.grid.get_state())
+                self.trajectory.append(self.grid.get_state())
                 pygame.quit()
+                self.log_final_trajectory()
             self.render()
+
+    def log_final_trajectory(self):
+        for item in self.trajectory:
+            logging.info(f"{item}\n")
 
     def render(self):
         for row in range(self.grid.height):
@@ -166,10 +175,19 @@ class Game:
     def pause(self):
         pause_entry_time = time.monotonic()
         if (pause_entry_time - self.last_pause_time >= self.pause_interval):
-            logging.info(self.grid.get_state())
-            action = model.get_action(self.grid.get_state())
-            logging.info(f"ACTION: {action}")
+            current_state = self.grid.get_state()
+            #logging.info(current_state)
+
+            #logging.info(f"REWARD: {self.new_reward}")
+            self.new_reward += 1
+
+            action = model.get_action(current_state)
+            #logging.info(f"ACTION: {action}")
             self.last_pause_time = pause_entry_time
+
+            self.trajectory.append(current_state)
+            self.trajectory.append(action)
+            self.trajectory.append(self.new_reward)
             return action
         return False
             
