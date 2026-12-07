@@ -2,7 +2,6 @@ import random
 import time
 import pygame
 import logging
-import model
 import sys
 
 class PipePair:
@@ -96,7 +95,7 @@ class Grid:
 
 
 class Game:
-    def __init__(self,agent_playing = True):
+    def __init__(self,agent_playing = True, model = None):
         self.grid = Grid()
         self.width_in_pixels = 512
         self.height_in_pixels = 512
@@ -115,20 +114,17 @@ class Game:
         self.pause_interval = 0.5
         logging.basicConfig(filename='state.log', level=logging.INFO)
         self.agent_playing = agent_playing
-        self.new_reward = 0
+        self.new_reward = 1
         self.trajectory = []
+        self.model = model
         
 
     def run(self):
         up_key_pressed = False
         agent_pressed_up = False
         while True:
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    pygame.quit()
-                    return  
-
-            
+            pygame.event.pump()
+               
             ###PAUSE for agent
             if self.agent_playing:
                 agent_pressed_up = self.pause() or agent_pressed_up
@@ -147,8 +143,10 @@ class Game:
             if self.grid.collision():
                 #logging.info(self.grid.get_state())
                 self.trajectory.append(self.grid.get_state())
+                self.trajectory.append(0)
                 pygame.quit()
                 self.log_final_trajectory()
+                return
             self.render()
 
     def log_final_trajectory(self):
@@ -176,18 +174,16 @@ class Game:
         pause_entry_time = time.monotonic()
         if (pause_entry_time - self.last_pause_time >= self.pause_interval):
             current_state = self.grid.get_state()
-            #logging.info(current_state)
-
-            #logging.info(f"REWARD: {self.new_reward}")
-            self.new_reward += 1
-
-            action = model.get_action(current_state)
-            #logging.info(f"ACTION: {action}")
+            action = self.model.get_action(current_state)
             self.last_pause_time = pause_entry_time
 
+            if len(self.trajectory) == 0:
+                reward = 0
+            else:
+                reward = self.new_reward
             self.trajectory.append(current_state)
             self.trajectory.append(action)
-            self.trajectory.append(self.new_reward)
+            self.trajectory.append(reward)
             return action
         return False
             
