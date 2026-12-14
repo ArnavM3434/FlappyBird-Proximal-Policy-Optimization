@@ -63,8 +63,11 @@ def compute_TD_Residuals(trajectory, value_network):
         #index i maps to i/3 in states_values_list
         states_values_list_index = i // 3
         value_s_t = states_values_list[states_values_list_index]
-        values_s_t_plus_one = states_values_list[states_values_list_index + 1]
-        td_residuals.append(r_t + gamma * values_s_t_plus_one - value_s_t)
+        if i + 3 == last_index:
+            td_residuals.append(r_t - value_s_t)
+        else:
+            values_s_t_plus_one = states_values_list[states_values_list_index + 1]
+            td_residuals.append(r_t + gamma * values_s_t_plus_one - value_s_t)
 
         
     return td_residuals
@@ -97,14 +100,17 @@ def optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
             state = tuple[0]
             action = tuple[1]
             advantage = tuple[2]
-            ratio = current_policy_network.get_action_prob(state, action) / policy_network_old.get_action_prob(state, action)
-            clipped_ratio = max(ratio, 1 - epsilon)
-            clipped_ratio = min(clipped_ratio, 1 + epsilon)
-            objective_contribution = min(ratio * advantage, clipped_ratio * advantage)
-            objective_contribution /= num_examples
-            objective += objective_contribution
+            current_prob = current_policy_network.get_action_prob(state, action)
+            with torch.no_grad():
+                old_prob = policy_network_old.get_action_prob(state, action)
+            ratio = current_prob / old_prob
+            clipped_ratio = torch.clamp(ratio, 1 - epsilon, 1 + epsilon)
+            objective_contribution = torch.min(ratio * advantage, clipped_ratio * advantage)
+            objective_contribution = objective_contribution / num_examples
+            objective = objective + objective_contribution
 
-        objective.backward()
+        loss = -objective
+        loss.backward()
         optimizer.step()
 
     return current_policy_network
@@ -121,8 +127,8 @@ def optimize_value(value_network_old, value_tuples):
             state = tuple[0]
             value = tuple[1]
             prediction = value_network_old.get_value_train(state)
-            loss_contribution = float((prediction - value) ** 2) / num_examples
-            loss += loss_contribution
+            loss_contribution = (prediction - value) ** 2 / num_examples
+            loss = loss + loss_contribution
 
         loss.backward()
         optimizer.step()
@@ -158,9 +164,9 @@ class PolicyModel:
         input_state = get_input_tensor(state)
         actions = self.policy_network(input_state)
         if action == True: #get UP probability
-            return actions[0].item()
+            return actions[0]
         else: 
-            return actions[1].item()
+            return actions[1]
         
 class ValueModel:
     def __init__(self):
@@ -183,7 +189,7 @@ class ValueModel:
     def get_value_train(self, state): #state is shape (n, 23) where n is the number of states
         input_state = get_input_tensor(state)
         value = self.value_network(input_state) #shape is (n, 1)
-        return value[0][0].item()
+        return value[0]
     
         
     
