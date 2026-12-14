@@ -1,15 +1,19 @@
 import torch
 import torch.nn as nn
 from game import Game
+import copy
 
 
 input_size = 23
 hidden_size = 128
 action_output_size = 2
 
-T = 12 
-epochs = 6
-N = 8
+epochs = 12
+N = 8 #num_rollouts
+
+epsilon = 0.2
+adam_lr = 1e-3
+
 
 gamma = 0.97
 lambd = 0.95
@@ -80,6 +84,22 @@ def compute_advantages(td_residuals):
     return advantages
 
 
+def optimize_policy(current_policy_network, policy_network_old, timestep_tuples):
+    current_policy_network.policy_network.train()
+    policy_network_old.policy_network.eval()
+    optimizer = torch.optim.Adam(current_policy_network.policy_network.parameters(), lr = adam_lr)
+    for epoch in range(epochs):
+        optimizer.zero_grad()
+        objective = 0.0
+        states = []
+        for tuple in timestep_tuples:
+            state = tuple[0]
+            action = tuple[1]
+            advantage = tuple[2]
+            
+
+
+
 
 class PolicyModel:
     def __init__(self):
@@ -127,6 +147,8 @@ def main():
     value_network_old = ValueModel()
 
     while True:
+        timestep_tuples = [] #list of (st, at, At) across all timesteps and episodes, used to construct the objective
+        value_tuples = [] #list of (st, Rt where Rt is reward to go) across all timesteps and episodes, used to train the value function
         for i in range (0, N):
             game = Game(True, policy_network_old)
             game.run()
@@ -135,12 +157,33 @@ def main():
             td_residuals = compute_TD_Residuals(trajectory_i, value_network_old)
             advantages = compute_advantages(td_residuals)
 
-  
+            for j in range(0, len(advantages)):
+                trajectory_index = j * 3 #gives the index of s_t in the trajectory
+                timestep_tuple = []
+                if trajectory_index + 1 < len(trajectory_i): #we are skipping the terminal state, since it has no action at that timestep
+                    timestep_tuple.append(trajectory_i[trajectory_index])
+                    timestep_tuple.append(trajectory_i[trajectory_index + 1])
+                    timestep_tuple.append(advantages[j])
+                    timestep_tuples.append(timestep_tuple)
+
+            for j in range(0, len(rewards_to_go)):
+                trajectory_index = j * 3 #gives the index of s_t in the trajectory
+                value_tuple = []
+                value_tuple.append(trajectory_i[trajectory_index])
+                value_tuple.append(rewards_to_go[j])
+                value_tuples.append(value_tuple)
+
+
+        current_policy_network = copy.deepcopy(policy_network_old)
+        optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
+
 
         
 
 
 
+
+        
 if __name__ == "__main__":
     main()
     
