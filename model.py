@@ -88,6 +88,7 @@ def optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
     current_policy_network.policy_network.train()
     policy_network_old.policy_network.eval()
     optimizer = torch.optim.Adam(current_policy_network.policy_network.parameters(), lr = adam_lr)
+    num_examples = float(len(timestep_tuples))
     for epoch in range(epochs):
         optimizer.zero_grad()
         objective = 0.0
@@ -96,8 +97,37 @@ def optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
             state = tuple[0]
             action = tuple[1]
             advantage = tuple[2]
-            
+            ratio = current_policy_network.policy_network.get_action_prob(state, action) / policy_network_old.policy_network.get_action_prob(state, action)
+            clipped_ratio = max(ratio, 1 - epsilon)
+            clipped_ratio = min(clipped_ratio, 1 + epsilon)
+            objective_contribution = min(ratio * advantage, clipped_ratio * advantage)
+            objective_contribution /= num_examples
+            objective += objective_contribution
 
+        objective.backward()
+        optimizer.step()
+
+    return current_policy_network
+
+def optimize_value(value_network_old, value_tuples):
+    value_network_old.value_network.train()
+    optimizer = torch.optim.Adam(value_network_old.value_network.parameters(), lr = adam_lr)
+    num_examples = float(len(value_tuples))
+    for epoch in range(epochs):
+        optimizer.zero_grad()
+        loss = 0.0
+        states = []
+        for tuple in value_tuples:
+            state = tuple[0]
+            value = tuple[1]
+            prediction = value_network_old.get_value_train(state)
+            loss_contribution = float((prediction - value) ** 2) / num_examples
+            loss += loss_contribution
+
+        loss.backward()
+        optimizer.step()
+
+    return value_network_old
 
 
 
@@ -123,6 +153,14 @@ class PolicyModel:
         if action == 0:
             return True
         return False
+
+    def get_action_prob(self, state, action):
+        input_state = get_input_tensor(state)
+        actions = self.policy_network(input_state)
+        if action == True: #get UP probability
+            return actions[0][0].item()
+        else: 
+            return actions[0][1].item()
         
 class ValueModel:
     def __init__(self):
@@ -141,6 +179,14 @@ class ValueModel:
         with torch.inference_mode():
             value = self.value_network(input_state) #shape is (n, 1)
         return value
+
+    def get_value_train(self, state): #state is shape (n, 23) where n is the number of states
+        input_state = get_input_tensor(state)
+        value = self.value_network(input_state) #shape is (n, 1)
+        return value[0][0].item()
+    
+        
+    
        
 def main():
     policy_network_old = PolicyModel()
@@ -175,15 +221,10 @@ def main():
 
 
         current_policy_network = copy.deepcopy(policy_network_old)
-        optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
+        policy_network_old = optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
+        value_network_old = optimize_value(value_network_old, value_tuples)
 
-
-        
-
-
-
-
-        
+    
 if __name__ == "__main__":
     main()
     
