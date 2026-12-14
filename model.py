@@ -197,8 +197,11 @@ class ValueModel:
 def main():
     policy_network_old = PolicyModel()
     value_network_old = ValueModel()
-
+    training_loop = 0
     while True:
+        print(f"Training loop {training_loop}")
+        training_loop += 1
+        mean_reward = 0.0
         timestep_tuples = [] #list of (st, at, At) across all timesteps and episodes, used to construct the objective
         value_tuples = [] #list of (st, Rt where Rt is reward to go) across all timesteps and episodes, used to train the value function
         for i in range (0, N):
@@ -208,7 +211,7 @@ def main():
             rewards_to_go = compute_rewards_to_go(trajectory_i)
             td_residuals = compute_TD_Residuals(trajectory_i, value_network_old)
             advantages = compute_advantages(td_residuals)
-
+            mean_reward += (len(trajectory_i) // 3) / float(N)
             for j in range(0, len(advantages)):
                 trajectory_index = j * 3 #gives the index of s_t in the trajectory
                 timestep_tuple = []
@@ -225,10 +228,11 @@ def main():
                 value_tuple.append(rewards_to_go[j])
                 value_tuples.append(value_tuple)
 
-
+        open("mean_reward.log", "a").write(f"{mean_reward}\n")
         current_policy_network = copy.deepcopy(policy_network_old)
         policy_network_old = optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
         value_network_old = optimize_value(value_network_old, value_tuples)
+        torch.save(policy_network_old.policy_network.state_dict(), "policy.pt")
 
     
 if __name__ == "__main__":

@@ -1,2 +1,5 @@
 .venv/
 __pycache__
+state.log
+policy.pt
+mean_reward.log
