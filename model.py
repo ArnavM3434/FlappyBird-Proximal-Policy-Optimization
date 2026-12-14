@@ -97,7 +97,7 @@ def optimize_policy(current_policy_network, policy_network_old, timestep_tuples)
             state = tuple[0]
             action = tuple[1]
             advantage = tuple[2]
-            ratio = current_policy_network.policy_network.get_action_prob(state, action) / policy_network_old.policy_network.get_action_prob(state, action)
+            ratio = current_policy_network.get_action_prob(state, action) / policy_network_old.get_action_prob(state, action)
             clipped_ratio = max(ratio, 1 - epsilon)
             clipped_ratio = min(clipped_ratio, 1 + epsilon)
             objective_contribution = min(ratio * advantage, clipped_ratio * advantage)
@@ -158,9 +158,9 @@ class PolicyModel:
         input_state = get_input_tensor(state)
         actions = self.policy_network(input_state)
         if action == True: #get UP probability
-            return actions[0][0].item()
+            return actions[0].item()
         else: 
-            return actions[0][1].item()
+            return actions[1].item()
         
 class ValueModel:
     def __init__(self):
