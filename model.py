@@ -52,8 +52,8 @@ def compute_TD_Residuals(trajectory, value_network):
 
 
     for i in range(0, len(trajectory), 3):
-        if i == last_index: #TD Residual for the terminal state is 0
-            td_residuals.append(0)
+        if i == last_index: #TD Residual for the terminal state is 0, we won't use the value function for this state
+            td_residuals.append(0) 
             break
         r_t = trajectory[i + 2]
         #index i maps to i/3 in states_values_list
@@ -67,7 +67,18 @@ def compute_TD_Residuals(trajectory, value_network):
 
 
 def compute_advantages(td_residuals):
-    
+    advantages = []
+    last_index = len(td_residuals) - 1
+    for i in range(last_index, -1, -1):
+        if i == last_index:
+            advantages.append(td_residuals[i])
+            continue
+        advantages.append(td_residuals[i] + (gamma * lambd) * advantages[-1])
+
+    advantages.reverse()
+
+    return advantages
+
 
 
 class PolicyModel:
@@ -121,6 +132,8 @@ def main():
             game.run()
             trajectory_i = game.trajectory
             rewards_to_go = compute_rewards_to_go(trajectory_i)
+            td_residuals = compute_TD_Residuals(trajectory_i, value_network_old)
+            advantages = compute_advantages(td_residuals)
 
   
 
