@@ -143,7 +143,6 @@ class Game:
             if self.grid.collision():
                 #logging.info(self.grid.get_state())
                 self.trajectory.append(self.grid.get_state())
-                self.trajectory.append(0)
                 pygame.quit()
                 self.log_final_trajectory()
                 return
@@ -177,10 +176,7 @@ class Game:
             action = self.model.get_action(current_state)
             self.last_pause_time = pause_entry_time
 
-            if len(self.trajectory) == 0:
-                reward = 0
-            else:
-                reward = self.new_reward
+            reward = self.new_reward
             self.trajectory.append(current_state)
             self.trajectory.append(action)
             self.trajectory.append(reward)
