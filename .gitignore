@@ -3,3 +3,4 @@ __pycache__
 state.log
 policy.pt
 mean_reward.log
+best_policy.pt

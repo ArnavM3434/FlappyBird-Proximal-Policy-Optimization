@@ -2,6 +2,9 @@ import torch
 import torch.nn as nn
 from game import Game
 import copy
+from huggingface_hub import hf_hub_download
+import sys
+
 
 
 input_size = 23
@@ -195,6 +198,21 @@ class ValueModel:
     
        
 def main():
+
+    mode = sys.argv[1]
+    if mode == "trained_agent":
+        path = hf_hub_download("ArnavM3434/flappy-bird-ppo", "best_current_policy.pt")
+        policy = PolicyModel()
+        policy.policy_network.load_state_dict(torch.load(path, weights_only = True))
+        while True:
+            game = Game(True, policy)
+            game.run() 
+
+    elif mode == "user":
+        while True:
+            game = Game(False, None)
+            game.run()
+    
     policy_network_old = PolicyModel()
     value_network_old = ValueModel()
     training_loop = 0

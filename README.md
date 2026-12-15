@@ -1,6 +1,10 @@
 # Flappy Bird PPO
 
-`python model.py` trains. `python plot_mean_reward.py` plots `mean_reward.log` while that is running.
+The trained agent is quite good at the game now. Weights are at [ArnavM3434/flappy-bird-ppo](https://huggingface.co/ArnavM3434/flappy-bird-ppo).
+
+![mean reward over training](reward_graph.png)
+
+`python3 model.py trained_agent` downloads that model and plays. `python3 model.py user` lets you play with the up arrow; otherwise the bird falls. `python3 model.py train` starts training from scratch and shows each rollout in the window. While that is running, `python plot_mean_reward.py` graphs `mean_reward.log`.
 
 The board is 16 by 16. The bird stays in column 5 and the pipes move left.
 
@@ -16,12 +20,15 @@ Each action gets reward 1. The episode ends when the bird hits a pipe or goes of
 
 ## PPO and GAE
 
-Each update is 8 episodes. Advantages are GAE with gamma 0.97 and lambda 0.95. A normal step is `r + gamma * V(s') - V(s)`. The step that ends the episode is `r - V(s)`, and the terminal state itself has advantage 0. The value network is fit to discounted reward-to-go.
+Each update is 8 episodes. Advantages are GAE with gamma 0.97 and lambda 0.95. A normal step is `r + gamma * V(s') - V(s)`, and the terminal state itself has advantage 0. The value network is fit to discounted reward-to-go.
 
 The policy update is the clipped surrogate, epsilon 0.2, for 12 passes over the full batch. The ratio is the new action probability divided by the old one.
 
 ## Todo
 
 - Roll out the 8 episodes on different threads. Doing them one after another is slow.
-- Make epsilon smaller. Training is unstable.
 - Episodes are getting long. Start training on later timesteps only, or switch to minibatch updates.
+- Track the KL divergence.
+- Training was unstable. That might be high variance in the advantage estimates, and it is worth looking at.
+- Find a less tacky state representation.
+- Compare this PPO run with supervised fine-tuning on state-action pairs from a human playing, and see which one plays better.
