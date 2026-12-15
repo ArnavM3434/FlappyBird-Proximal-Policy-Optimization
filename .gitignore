@@ -4,3 +4,4 @@ state.log
 policy.pt
 mean_reward.log
 best_policy.pt
+reward_graph.png
