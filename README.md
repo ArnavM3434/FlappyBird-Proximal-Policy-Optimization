@@ -20,7 +20,7 @@ Each action gets reward 1. The episode ends when the bird hits a pipe or goes of
 
 ## PPO and GAE
 
-Each update is 8 episodes. Advantages are GAE with gamma 0.97 and lambda 0.95. A normal step is `r + gamma * V(s') - V(s)`, and the terminal state itself has advantage 0. The value network is fit to discounted reward-to-go (MSE).
+Each update is 8 episodes. Advantages are GAE with gamma 0.97 and lambda 0.95. The TD residual is `r + gamma * V(s') - V(s)`, and the terminal state itself has advantage 0. The value network is fit to discounted reward-to-go (MSE).
 
 The policy update is the clipped surrogate, epsilon 0.2, for 12 passes over the full batch. The ratio is the new action probability divided by the old one.
 
