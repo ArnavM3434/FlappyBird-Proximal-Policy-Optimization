@@ -1,6 +1,6 @@
 # Flappy Bird PPO
 
-The trained agent is quite good at the game now. Weights are at [ArnavM3434/flappy-bird-ppo](https://huggingface.co/ArnavM3434/flappy-bird-ppo).
+The trained agent is quite good at the game now. Weights are at [ArnavM3434/flappy-bird-ppo](https://huggingface.co/ArnavM3434/flappy-bird-ppo). 95% of the code in model.py and game.py is handwritten.
 
 ![mean reward over training](reward_graph.png)
 
